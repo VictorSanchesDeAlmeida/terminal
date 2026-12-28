@@ -58,7 +58,9 @@ terminal/
 ├── completer/
 │   └── completer.go     # Lógica de autocomplete
 └── executor/
-    └── executor.go      # Execução de comandos
+    ├── executor.go        # Execução de comandos
+    ├── process_unix.go    # Encerramento de processos no Linux/macOS
+    └── process_windows.go # Encerramento de processos no Windows
 ```
 
 ## 🚀 Instalação e Uso
