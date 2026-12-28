@@ -10,6 +10,10 @@ import (
 	"syscall"
 )
 
+func shellCommand(input string) *exec.Cmd {
+	return exec.Command("sh", "-c", input)
+}
+
 func interruptProcessTree(cmd *exec.Cmd) {
 	sendSignalToProcessTree(cmd, syscall.SIGINT)
 }
