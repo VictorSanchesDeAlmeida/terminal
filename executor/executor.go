@@ -6,7 +6,6 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -18,25 +17,22 @@ func Execute(input string) {
 		return
 	}
 
+	// cd has to change DevShell's own directory, so it runs here and only the
+	// rest of the chain goes to the system shell.
+	if first, rest, chained := strings.Cut(input, "&&"); chained {
+		if parts := strings.Fields(first); len(parts) > 0 && parts[0] == "cd" {
+			if changeDirectory(parts) {
+				Execute(rest)
+			}
+			return
+		}
+	}
+
 	if handleBuiltin(input) {
 		return
 	}
 
-	var cmd *exec.Cmd
-
-	switch runtime.GOOS {
-	case "windows":
-		cmd = exec.Command("cmd", "/C", input)
-
-	case "darwin", "linux":
-		// Replace shell process with the target command so Ctrl+C reaches it directly.
-		cmd = exec.Command("sh", "-c", "exec "+input)
-
-	default:
-		fmt.Println("Sistema operacional não suportado")
-		return
-	}
-
+	cmd := shellCommand(input)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	cmd.Stdin = os.Stdin
@@ -113,15 +109,7 @@ func handleBuiltin(input string) bool {
 		fmt.Println(cwd)
 		return true
 	case "cd":
-		target, err := resolveCdTarget(parts)
-		if err != nil {
-			fmt.Println("Erro:", err)
-			return true
-		}
-
-		if err := os.Chdir(target); err != nil {
-			fmt.Println("Erro:", err)
-		}
+		changeDirectory(parts)
 		return true
 	case "clear":
 		fmt.Print("\033[H\033[2J")
@@ -129,6 +117,19 @@ func handleBuiltin(input string) bool {
 	}
 
 	return false
+}
+
+func changeDirectory(parts []string) bool {
+	target, err := resolveCdTarget(parts)
+	if err == nil {
+		err = os.Chdir(target)
+	}
+	if err != nil {
+		fmt.Println("Erro:", err)
+		return false
+	}
+
+	return true
 }
 
 func resolveCdTarget(parts []string) (string, error) {

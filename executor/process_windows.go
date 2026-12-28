@@ -5,7 +5,17 @@ package executor
 import (
 	"os/exec"
 	"strconv"
+	"syscall"
 )
+
+// shellCommand passes the line to cmd untouched. Go's default escaping turns
+// quotes into \", which cmd does not understand, so git commit -m "two words"
+// would reach git as two separate arguments.
+func shellCommand(input string) *exec.Cmd {
+	cmd := exec.Command("cmd")
+	cmd.SysProcAttr = &syscall.SysProcAttr{CmdLine: `cmd /S /C "` + input + `"`}
+	return cmd
+}
 
 // interruptProcessTree does nothing on Windows: the console already delivers
 // Ctrl+C to every process attached to it, including the running command.
